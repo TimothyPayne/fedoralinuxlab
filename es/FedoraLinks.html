@@ -11,6 +11,17 @@
 <link href="../styles.css" rel="stylesheet"/>
 <link href="../assets/css/theme.css" rel="stylesheet"/>
 <link href="../FedoraLinks.html" hreflang="en" rel="alternate"/><link href="FedoraLinks.html" hreflang="es" rel="alternate"/><link href="../assets/css/spanish.css" rel="stylesheet"/><link rel="canonical" href="https://aipracticelab.org/es/FedoraLinks.html">
+<style>
+.older-computer-callout {
+  margin: 1.25rem 0 1.75rem;
+  padding: 1rem 1.125rem;
+  background: #e7f1eb;
+  border: 1px solid #bdcfc5;
+  border-left: 5px solid #3f7652;
+  border-radius: 0 8px 8px 0;
+}
+.older-computer-callout strong { font-size: 1.1em; }
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Saltar al contenido</a>
@@ -24,6 +35,15 @@
 <li><a href="#rename-linux-folder"><strong>Ya tengo Linux</strong></a> — empieza con el ejercicio de la carpeta.</li>
 <li><a href="TryFedoraUSB.html"><strong>Quiero probar Linux</strong></a> — prueba Fedora desde una memoria USB.</li>
 </ul>
+<h2 id="windows-10">¿Usas Windows 10? Empieza con Fedora</h2>
+<p>Tal vez puedas seguir usando la computadora que ya tienes. Primero, comprueba si las aplicaciones, los sitios web y los dispositivos que necesitas funcionan con Linux. Respalda tus archivos antes de preparar una memoria USB. <a href="TryFedoraUSB.html">Prueba Fedora desde una memoria USB sin instalarlo</a>.</p>
+<ol>
+<li><strong>Fedora Workstation (GNOME) o Fedora KDE Plasma:</strong> Empieza con Workstation si vas a seguir nuestro ejercicio con la USB. Si prefieres un diseño con un menú parecido al de Inicio de Windows, prueba <a href="https://fedoraproject.org/kde/">Fedora KDE Plasma</a>. Ambos son escritorios completos; no damos por hecho que uno sea más rápido que el otro.</li>
+<li><strong>Fedora Xfce o LXQt:</strong> Si la primera opción va lenta, prueba <a href="https://fedoraproject.org/spins/xfce/">Fedora Xfce</a> o <a href="https://fedoraproject.org/spins/lxqt/">Fedora LXQt</a>. Ambos siguen siendo Fedora, pero usan escritorios más ligeros.</li>
+</ol>
+<p>La <a href="https://fedoraproject.org/workstation/download/">guía de descarga de Fedora</a> recomienda 4 GB de memoria (RAM) y 40 GB de almacenamiento para la mayoría de sus versiones. Es una recomendación general, no un mínimo distinto para cada escritorio ni una garantía de buen rendimiento.</p>
+<div class="older-computer-callout"><strong>¿Sigue lento?</strong><br>
+<a href="LinuxLite.html">Compara opciones de Linux para computadoras antiguas</a>, entre ellas Lubuntu. Antes de decidir, prueba el navegador y las aplicaciones que realmente usas.</div>
 <h2>¿Qué es Fedora?</h2>
 <p>Una comunidad desarrolla Fedora, con Red Hat como patrocinador principal. Se puede obtener sin pagar. Como cualquier sistema operativo, tiene sus propias herramientas y formas de hacer las cosas.</p>
 <p><strong>Código abierto</strong> significa que la licencia permite examinar, modificar y compartir el código del programa. Es más que poder descargarlo gratis. No necesitas leer código para usar Fedora.</p>
@@ -141,10 +161,6 @@
 <li><a href="https://fedoraproject.org/spins/xfce/">Fedora Xfce</a> — un escritorio alternativo con una distribución más tradicional. Revisa los requisitos y la compatibilidad con tu computadora; ningún escritorio garantiza que una computadora antigua funcione bien.</li>
 </ul>
 <p><strong>Consejo:</strong> Si GNOME va lento en tu equipo con Fedora Workstation instalado, puedes agregar Xfce sin reinstalar Fedora. Abre la terminal y ejecuta <code>sudo dnf install @xfce-desktop-environment</code>. Cuando termine, cierra la sesión y elige Xfce en el menú de sesiones de la pantalla de inicio de sesión. GNOME seguirá disponible.</p>
-<h3>Lubuntu: otra opción para equipos antiguos</h3>
-<p><a href="https://lubuntu.me/">El sitio oficial de Lubuntu</a> describe un sistema Linux basado en Ubuntu, diseñado para consumir pocos recursos y que usa el escritorio LXQt. Es otra alternativa para explorar junto con Fedora.</p>
-<p>El responsable de este laboratorio comenta que Lubuntu funciona bien en su computadora de 2008. Es una experiencia personal, no una prueba comparativa ni una promesa para todos los equipos antiguos. Revisa el hardware compatible con la versión actual, prueba la USB y comprueba el navegador y las aplicaciones que necesitas antes de instalar. Los sitios web modernos pueden requerir bastante memoria.</p>
-<p>No hemos establecido una comparación de rendimiento entre Lubuntu y los escritorios más ligeros de Fedora. Elige según los resultados de tu computadora, no solo su antigüedad. La instalación puede borrar archivos, así que conserva primero un respaldo comprobado.</p>
 <p><a href="ProjectLinks.html#advanced-title">Volver a los experimentos opcionales con IA y canales avanzados</a>.</p>
 </section>
 <p><a href="GeekLab.html">Volver al laboratorio de tecnología</a></p>

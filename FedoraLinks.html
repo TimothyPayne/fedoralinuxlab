@@ -10,6 +10,17 @@
 <link href="styles.css" rel="stylesheet"/>
 <link href="assets/css/theme.css" rel="stylesheet"/>
 <link href="FedoraLinks.html" hreflang="en" rel="alternate"/><link href="es/FedoraLinks.html" hreflang="es" rel="alternate"/><link rel="canonical" href="https://aipracticelab.org/FedoraLinks.html">
+<style>
+.older-computer-callout {
+  margin: 1.25rem 0 1.75rem;
+  padding: 1rem 1.125rem;
+  background: #e7f1eb;
+  border: 1px solid #bdcfc5;
+  border-left: 5px solid #3f7652;
+  border-radius: 0 8px 8px 0;
+}
+.older-computer-callout strong { font-size: 1.1em; }
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -23,6 +34,15 @@
 <li><a href="#rename-linux-folder"><strong>I already have Linux</strong></a> — start with the folder exercise.</li>
 <li><a href="TryFedoraUSB.html"><strong>I want to try Linux</strong></a> — try Fedora from a USB drive.</li>
 </ul>
+<h2 id="windows-10">Using Windows 10? Start with Fedora</h2>
+<p>You may be able to keep using the computer you already have. First, check that the apps, websites, and devices you need work with Linux. Back up your files before preparing a USB drive. <a href="TryFedoraUSB.html">Try Fedora from a USB drive without installing it</a>.</p>
+<ol>
+<li><strong>Fedora Workstation (GNOME) or Fedora KDE Plasma:</strong> Start with Workstation if you want to follow our USB exercise. If you prefer a Start-menu-style layout, try <a href="https://fedoraproject.org/kde/">Fedora KDE Plasma</a>. These are the full-featured desktop choices; we don’t rank one as faster than the other.</li>
+<li><strong>Fedora Xfce or LXQt:</strong> If the first choice feels slow, try <a href="https://fedoraproject.org/spins/xfce/">Fedora Xfce</a> or <a href="https://fedoraproject.org/spins/lxqt/">Fedora LXQt</a>. Both still run Fedora but use lighter desktops.</li>
+</ol>
+<p><a href="https://fedoraproject.org/workstation/download/">Fedora’s download guide</a> recommends 4 GB of memory (RAM) and 40 GB of storage for most Fedora versions. That’s general guidance, not a separate minimum for each desktop or a promise of good performance.</p>
+<div class="older-computer-callout"><strong>Still too slow?</strong><br>
+<a href="LinuxLite.html">Compare Linux options for older computers</a>, including Lubuntu. Try the browser and apps you actually use before deciding.</div>
 <h2>What is Fedora?</h2>
 <p>Fedora is developed by a community, with Red Hat as its primary sponsor. It is available without a purchase price. Like any operating system, it has its own tools and ways of doing things.</p>
 <p><strong>Open source</strong> means the software's license allows people to inspect, modify, and share its code. That is more than simply being free to download. You do not need to read code to use Fedora.</p>
@@ -140,10 +160,6 @@
 <li><a href="https://fedoraproject.org/spins/xfce/">Fedora Xfce</a> — an alternative desktop with a more traditional layout. Check its requirements and your computer's compatibility; no desktop is a guarantee that an old computer will work well.</li>
 </ul>
 <p><strong>Tip:</strong> If GNOME feels slow on your installed Fedora Workstation system, you can add Xfce without reinstalling Fedora. Open Terminal and run <code>sudo dnf install @xfce-desktop-environment</code>. When it finishes, sign out and choose Xfce from the session menu on the sign-in screen. GNOME stays available.</p>
-<h3>Lubuntu: another option for older equipment</h3>
-<p><a href="https://lubuntu.me/">Lubuntu's official website</a> describes an Ubuntu-based Linux system designed to be lightweight, using the LXQt desktop. It is an alternative to explore alongside Fedora.</p>
-<p>The owner of this lab reports that Lubuntu runs well on their 2008 computer. That is one person's experience, not a benchmark or a promise for every old machine. Check the current release's supported hardware, try the live USB, and test the browser and applications you actually need before installing. Modern websites can still demand substantial memory.</p>
-<p>We have not established a performance comparison between Lubuntu and Fedora's lighter desktops. Choose using your computer's results, not its age alone. Installing can erase files, so keep a verified backup first.</p>
 <p><a href="ProjectLinks.html#advanced-title">Return to optional AI experiments and advanced channels</a>.</p>
 </section>
 <p><a href="GeekLab.html">Back to Geek Lab</a></p>
