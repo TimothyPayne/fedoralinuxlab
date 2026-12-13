@@ -1,0 +1,62 @@
+name: SFTP Deploy
+on:
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: sftp-production-main
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify host and sync tracked public files
+        shell: bash
+        env:
+          SFTP_HOST: ${{ secrets.FTP_HOST }}
+          SFTP_USER: ${{ secrets.FTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          PREVIOUS_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          set +x
+          [[ "$GITHUB_REF_NAME" == main ]]
+          [[ "$SFTP_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$ && "$SFTP_HOST" != *..* ]]
+          [[ "$SFTP_USER" =~ ^u[0-9]+$ && -n "$SFTP_PASSWORD" ]]
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -rf -- "$tmp"' EXIT
+          export SFTP_TMP="$tmp"
+          root="/home/$SFTP_USER/domains/aipracticelab.org/public_html"
+          want='SHA256:gOyaleyWNYUmMWS3WP9OBiCsnQOxGvNmbjGp5DjTAsI'
+          raw=$(ssh-keyscan -T 8 -t ed25519 -p 65002 "$SFTP_HOST" 2>/dev/null)
+          pub=$(awk '$1 !~ /^#/ && $2=="ssh-ed25519" && NF==3 {print $2,$3}' <<< "$raw" | sort -u)
+          [[ -n "$pub" && "$pub" != *$'\n'* ]]
+          printf '%s %s\n' hostinger-sftp-production "$pub" > "$tmp/known_hosts"
+          got=$(ssh-keygen -E sha256 -lf "$tmp/known_hosts" | awk '{print $2}')
+          [[ "$got" == "$want" ]] || { echo 'Host key mismatch. No sign-in or writes attempted.'; exit 3; }
+          printf '#!/bin/sh\nprintf "%%s\\n" "$SFTP_PASSWORD"\n' > "$tmp/askpass"
+          chmod 700 "$tmp/askpass"
+          cat > "$tmp/session" <<'SESSION'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DISPLAY=release SSH_ASKPASS_REQUIRE=force SSH_ASKPASS="$SFTP_TMP/askpass" \
+          sftp -F /dev/null -o BatchMode=no -P 65002 -o ConnectTimeout=10 \
+          -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 \
+          -o "UserKnownHostsFile=$SFTP_TMP/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+          -o HostKeyAlias=hostinger-sftp-production -o UpdateHostKeys=no \
+          -o PubkeyAuthentication=no -o KbdInteractiveAuthentication=no \
+          -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 \
+          -b - "$SFTP_USER@$SFTP_HOST"
+          SESSION
+          chmod 700 "$tmp/session"
+          git init -q "$tmp/repo"
+          git -C "$tmp/repo" fetch -q --no-tags --depth=1 https://github.com/TimothyPayne/fedoralinuxlab.git "$GITHUB_SHA"
+          git -C "$tmp/repo" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$tmp/repo" rev-parse HEAD)" = "$GITHUB_SHA"
+          (cd "$tmp/repo"; python3 .github/sftp/manifest.py main "$tmp")
+          if [[ "$PREVIOUS_SHA" == e9cee1c863d3c6911dba85c0b96d908b05ff1c38 ]]; then export EXPECT_NO_CHANGES=1; fi
+          python3 "$tmp/repo/.github/sftp/sync.py" "$tmp/repo" "$tmp" "$root" "$tmp/session"
+          unset SFTP_PASSWORD
+          echo 'Automatic SFTP check finished successfully.'
