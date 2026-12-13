@@ -1,0 +1,121 @@
+name: Publish approved Fedora pages over SFTP
+on:
+  push:
+    branches: [sftp-fedora-release-20261212]
+permissions: {}
+concurrency:
+  group: approved-fedora-sftp-20261212
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Publish two approved pages and verify
+        shell: bash
+        env:
+          SFTP_HOST: ${{ secrets.FTP_HOST }}
+          SFTP_USER: ${{ secrets.FTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          set +x
+          [[ "$GITHUB_REF_NAME" == sftp-fedora-release-20261212 && "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          [[ "$SFTP_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$ && "$SFTP_HOST" != *..* ]]
+          [[ "$SFTP_USER" =~ ^u[0-9]+$ && -n "$SFTP_PASSWORD" ]]
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf -- "$dir"' EXIT
+          cd "$dir"
+          port=65002
+          root="/home/$SFTP_USER/domains/aipracticelab.org/public_html"
+          en="$root/FedoraLinks.html"
+          es="$root/es/FedoraLinks.html"
+          stage_en="$root/.fedora-sftp-${GITHUB_RUN_ID}-en.tmp"
+          stage_es="$root/es/.fedora-sftp-${GITHUB_RUN_ID}-es.tmp"
+          want='SHA256:gOyaleyWNYUmMWS3WP9OBiCsnQOxGvNmbjGp5DjTAsI'
+          base=e9cee1c863d3c6911dba85c0b96d908b05ff1c38
+          repo=https://raw.githubusercontent.com/TimothyPayne/fedoralinuxlab
+          for pair in 'en FedoraLinks.html' 'es es/FedoraLinks.html'; do
+            read -r lang page <<< "$pair"
+            curl -fsS --proto '=https' --max-time 15 "$repo/$base/$page" -o "old-$lang"
+            curl -fsS --proto '=https' --max-time 15 "$repo/$GITHUB_SHA/$page" -o "new-$lang"
+            grep -Fq 'id="linux-file-system"' "new-$lang"
+            ! grep -qi 'noindex' "new-$lang"
+          done
+          raw=$(ssh-keyscan -T 8 -t ed25519 -p "$port" "$SFTP_HOST" 2>/dev/null)
+          pub=$(awk '$1 !~ /^#/ && $2=="ssh-ed25519" && NF==3 {print $2,$3}' <<< "$raw" | sort -u)
+          [[ -n "$pub" && "$pub" != *$'\n'* ]]
+          printf '%s %s\n' hostinger-sftp-approved "$pub" > known_hosts
+          got=$(ssh-keygen -E sha256 -lf known_hosts | awk '{print $2}')
+          [[ "$got" == "$want" ]] || { echo 'Host key mismatch: stopped before sign-in.'; exit 3; }
+          printf '#!/bin/sh\nprintf "%%s\\n" "$SFTP_PASSWORD"\n' > askpass
+          chmod 700 askpass
+          session() {
+            DISPLAY=release SSH_ASKPASS_REQUIRE=force SSH_ASKPASS="$dir/askpass" \
+            sftp -F /dev/null -o BatchMode=no -P "$port" -o ConnectTimeout=10 \
+            -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 \
+            -o "UserKnownHostsFile=$dir/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o HostKeyAlias=hostinger-sftp-approved -o UpdateHostKeys=no \
+            -o PubkeyAuthentication=no -o KbdInteractiveAuthentication=no \
+            -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 \
+            -b - "$SFTP_USER@$SFTP_HOST" > sftp.log 2>&1
+          }
+          read_pair() {
+            local prefix=$1
+            printf 'get "%s" "%s-en"\nget "%s" "%s-es"\n' "$en" "$prefix" "$es" "$prefix" | session
+          }
+          clean_stages() {
+            printf -- '-rm "%s"\n-rm "%s"\n' "$stage_en" "$stage_es" | session
+          }
+          restore_pair() {
+            # Restore only when the remote state is known and still belongs to this release.
+            read_pair recovery || return 1
+            local cmds='' name path stage
+            for name in en es; do
+              if cmp -s "old-$name" "recovery-$name"; then continue; fi
+              cmp -s "new-$name" "recovery-$name" || return 1
+              if [[ "$name" == en ]]; then path=$en; stage=$stage_en; else path=$es; stage=$stage_es; fi
+              cmds+=$(printf 'put "old-%s" "%s"\nchmod 644 "%s"\nrename "%s" "%s"\n' "$name" "$stage" "$stage" "$stage" "$path")
+              cmds+=$'\n'
+            done
+            if [[ -n "$cmds" ]]; then printf '%s' "$cmds" | session || return 1; fi
+            read_pair restored && cmp -s old-en restored-en && cmp -s old-es restored-es
+          }
+          read_pair current || { echo 'Could not read both existing files; no uploads attempted.'; exit 4; }
+          if ! cmp -s old-en current-en || ! cmp -s old-es current-es; then
+            echo 'A live file differs from the approved baseline; no uploads attempted.'
+            exit 4
+          fi
+          if ! printf 'put "new-en" "%s"\nput "new-es" "%s"\nchmod 644 "%s"\nchmod 644 "%s"\nget "%s" "stage-en"\nget "%s" "stage-es"\n' "$stage_en" "$stage_es" "$stage_en" "$stage_es" "$stage_en" "$stage_es" | session || ! cmp -s new-en stage-en || ! cmp -s new-es stage-es; then
+            if clean_stages; then echo 'Staging failed; live files were not replaced.'; else echo 'Staging failed; live files were not replaced, but stage cleanup could not be verified.'; fi
+            exit 5
+          fi
+          read_pair before_rename && cmp -s old-en before_rename-en && cmp -s old-es before_rename-es || {
+            clean_stages || true
+            echo 'Existing files changed during staging; stopped before replacing them.'
+            exit 5
+          }
+          if ! printf 'rename "%s" "%s"\nrename "%s" "%s"\n' "$stage_en" "$en" "$stage_es" "$es" | session || ! read_pair released || ! cmp -s new-en released-en || ! cmp -s new-es released-es; then
+            if restore_pair; then
+              clean_stages || true
+              echo 'Release did not verify over SFTP; both original pages restored and verified.'
+            else
+              echo 'Release did not verify over SFTP; remote state needs immediate manual review.'
+            fi
+            exit 6
+          fi
+          unset SFTP_PASSWORD
+          echo 'Exactly two production pages matched the approved SFTP payload.'
+          for pair in 'en FedoraLinks.html' 'es es/FedoraLinks.html'; do
+            read -r lang page <<< "$pair"
+            verified=0
+            for attempt in 1 2 3 4 5 6; do
+              if curl -fsS --proto '=https' --max-time 12 "https://aipracticelab.org/$page?sftp-release=$GITHUB_RUN_ID-$attempt" -o "public-$lang" && cmp -s "new-$lang" "public-$lang"; then
+                verified=1; break
+              fi
+              sleep 3
+            done
+            if [[ "$verified" != 1 ]]; then echo 'SFTP succeeded but public HTTPS content is not yet verified.'; exit 7; fi
+          done
+          echo 'Both public Fedora pages returned the exact approved files. No other production paths were published.'
