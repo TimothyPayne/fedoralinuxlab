@@ -117,16 +117,26 @@
 
     function legacyCopy(textToCopy) {
         var tempArea = document.createElement("textarea");
+        var previousFocus = document.activeElement;
+        var copied = false;
         tempArea.value = textToCopy;
         document.body.appendChild(tempArea);
         tempArea.select();
         try {
-            document.execCommand("copy");
-            byId("linuxCopyStatus").textContent = translate("Prompt copied to clipboard.");
+            copied = document.execCommand("copy");
         } catch (error) {
+            copied = false;
+        } finally {
+            document.body.removeChild(tempArea);
+        }
+        if (copied) {
+            if (previousFocus) previousFocus.focus();
+            byId("linuxCopyStatus").textContent = translate("Prompt copied to clipboard.");
+        } else {
+            byId("linuxGeneratedPrompt").focus();
+            byId("linuxGeneratedPrompt").select();
             byId("linuxCopyStatus").textContent = translate("Copy failed. Select the text and copy manually.");
         }
-        document.body.removeChild(tempArea);
     }
 
     function copyLinuxPromptText() {

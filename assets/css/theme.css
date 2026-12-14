@@ -29,6 +29,7 @@ body::before {
   color: var(--color-surface);
 }
 .skip-link:focus { left: var(--space-3); }
+a.skip-link:link, a.skip-link:visited, a.skip-link:hover, a.skip-link:focus { color: #fff; }
 .test-header {
   display: flex;
   align-items: center;

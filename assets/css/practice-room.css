@@ -132,6 +132,7 @@ h1 { font-size:clamp(2.4rem,1.4rem + 4vw,4.5rem); letter-spacing:-.045em; max-wi
 /* A readable branching map: every destination remains a normal text link. */
 .map-root { margin:20px auto 0; padding:22px; max-width:480px; text-align:center; background:#205b53; color:white; border-radius:14px; }
 .map-root a { color:white; font-size:1.3rem; font-weight:750; }
+.map-root a:focus-visible { outline-color:white; }
 .map-root p { margin:8px 0 0; }
 .map-jumps { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; padding:28px 0; }
 .map-jumps a { display:inline-block; padding:10px 16px; min-height:44px; border:1px solid var(--line); border-radius:24px; background:white; }
